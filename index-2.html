@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Online Quiz App</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .container {
+            max-width: 800px;
+            margin: 2rem auto;
+            padding: 2rem;
+            background-color: #fff;
+            border-radius: 1rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .timer-bar {
+            height: 10px;
+            background-color: #4CAF50; /* Green */
+            transition: width 1s linear;
+            border-radius: 9999px;
+        }
+        .progress-bar {
+            height: 10px;
+            background-color: #3b82f6; /* Blue */
+            transition: width 0.3s ease-in-out;
+            border-radius: 9999px;
+        }
+        .option-button {
+            transition: transform 0.2s ease-in-out;
+        }
+        .option-button:hover {
+            transform: translateY(-2px);
+        }
+        .option-button.correct {
+            background-color: #d1fae5; /* Green */
+            border-color: #10b981;
+        }
+        .option-button.incorrect {
+            background-color: #fee2e2; /* Red */
+            border-color: #ef4444;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen p-4">
+
+    <div id="app" class="container">
+
+        <!-- Home Screen -->
+        <div id="home-screen" class="flex flex-col items-center justify-center text-center">
+            <h1 class="text-4xl font-extrabold text-gray-900 mb-4">Quiz Master</h1>
+            <p class="text-lg text-gray-600 mb-8">Test your knowledge with this fun quiz!</p>
+            <button id="start-btn" class="bg-blue-600 text-white font-bold py-3 px-8 rounded-full shadow-lg hover:bg-blue-700 transition duration-300 transform hover:scale-105">
+                Start Quiz
+            </button>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="quiz-screen" class="hidden">
+            <div class="flex items-center justify-between mb-6">
+                <div class="text-gray-600 text-sm">
+                    Question <span id="current-question-num">1</span> of <span id="total-questions-num"></span>
+                </div>
+                <div class="text-sm">
+                    Time Left: <span id="timer">60</span>s
+                </div>
+            </div>
+            <div class="w-full h-2 bg-gray-200 rounded-full mb-4">
+                <div id="timer-bar" class="timer-bar w-full"></div>
+            </div>
+            <div class="w-full h-2 bg-gray-200 rounded-full mb-8">
+                <div id="progress-bar" class="progress-bar" style="width: 0%;"></div>
+            </div>
+
+            <div class="mb-8">
+                <h2 id="question" class="text-2xl font-bold text-gray-800 mb-6"></h2>
+                <div id="options" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Options will be injected here by JavaScript -->
+                </div>
+            </div>
+
+            <div class="flex justify-between items-center">
+                <button id="prev-btn" class="bg-gray-300 text-gray-800 font-semibold py-2 px-6 rounded-full transition duration-300 hover:bg-gray-400 focus:outline-none">
+                    Previous
+                </button>
+                <button id="next-btn" class="bg-blue-600 text-white font-bold py-2 px-6 rounded-full transition duration-300 hover:bg-blue-700 focus:outline-none">
+                    Next
+                </button>
+                <button id="submit-btn" class="bg-green-600 text-white font-bold py-2 px-6 rounded-full transition duration-300 hover:bg-green-700 hidden focus:outline-none">
+                    Submit
+                </button>
+            </div>
+        </div>
+
+        <!-- Score Screen -->
+        <div id="score-screen" class="hidden text-center">
+            <h1 class="text-4xl font-extrabold text-gray-900 mb-4">Quiz Complete!</h1>
+            <p class="text-lg text-gray-600 mb-2">You scored:</p>
+            <p class="text-5xl font-bold text-blue-600 mb-6"><span id="score-display">0</span> / <span id="total-score-display">0</span></p>
+
+            <div class="mb-8">
+                <h2 class="text-2xl font-bold text-gray-800 mb-4">Review Your Answers</h2>
+                <div id="review-container" class="space-y-6 text-left">
+                    <!-- Correct/Incorrect answers will be reviewed here -->
+                </div>
+            </div>
+            
+            <button id="restart-btn" class="bg-blue-600 text-white font-bold py-3 px-8 rounded-full shadow-lg hover:bg-blue-700 transition duration-300 transform hover:scale-105">
+                Try Again
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        // Data for the quiz questions
+        const quizData = [
+            {
+                question: "What is the capital of France?",
+                options: ["Berlin", "Madrid", "Paris", "Rome"],
+                answer: "Paris"
+            },
+            {
+                question: "Which planet is known as the Red Planet?",
+                options: ["Earth", "Mars", "Jupiter", "Venus"],
+                answer: "Mars"
+            },
+            {
+                question: "What is the largest ocean on Earth?",
+                options: ["Atlantic Ocean", "Indian Ocean", "Arctic Ocean", "Pacific Ocean"],
+                answer: "Pacific Ocean"
+            },
+            {
+                question: "Who wrote 'To Kill a Mockingbird'?",
+                options: ["Harper Lee", "Mark Twain", "Ernest Hemingway", "F. Scott Fitzgerald"],
+                answer: "Harper Lee"
+            },
+            {
+                question: "What is the chemical symbol for gold?",
+                options: ["Au", "Ag", "Fe", "Pb"],
+                answer: "Au"
+            },
+            {
+                question: "What is the smallest country in the world?",
+                options: ["Monaco", "Nauru", "Vatican City", "San Marino"],
+                answer: "Vatican City"
+            }
+        ];
+
+        // DOM Elements
+        const homeScreen = document.getElementById('home-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const scoreScreen = document.getElementById('score-screen');
+        const startBtn = document.getElementById('start-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const submitBtn = document.getElementById('submit-btn');
+        const questionEl = document.getElementById('question');
+        const optionsEl = document.getElementById('options');
+        const timerEl = document.getElementById('timer');
+        const timerBar = document.getElementById('timer-bar');
+        const progressBar = document.getElementById('progress-bar');
+        const currentQuestionNumEl = document.getElementById('current-question-num');
+        const totalQuestionsNumEl = document.getElementById('total-questions-num');
+        const scoreDisplayEl = document.getElementById('score-display');
+        const totalScoreDisplayEl = document.getElementById('total-score-display');
+        const reviewContainer = document.getElementById('review-container');
+
+        // Quiz state variables
+        let currentQuestionIndex = 0;
+        let userAnswers = [];
+        let timer;
+        let timeLeft = 60; // 60 seconds total for the entire quiz
+
+        // Function to start the quiz
+        function startQuiz() {
+            homeScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+            totalQuestionsNumEl.textContent = quizData.length;
+            currentQuestionIndex = 0;
+            userAnswers = Array(quizData.length).fill(null);
+            showQuestion();
+            startTimer();
+            updateProgressBar();
+        }
+
+        // Function to display a question
+        function showQuestion() {
+            const currentQuestion = quizData[currentQuestionIndex];
+            questionEl.textContent = currentQuestion.question;
+            optionsEl.innerHTML = '';
+            
+            // Update question number display
+            currentQuestionNumEl.textContent = currentQuestionIndex + 1;
+
+            currentQuestion.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.textContent = option;
+                button.classList.add('option-button', 'bg-white', 'text-gray-800', 'font-semibold', 'py-4', 'px-6', 'rounded-lg', 'border-2', 'border-gray-200', 'hover:bg-gray-100', 'transition', 'duration-200', 'ease-in-out', 'text-left');
+                
+                // Add click listener
+                button.addEventListener('click', () => selectOption(option, index));
+
+                // If an option has already been selected, style it
+                if (userAnswers[currentQuestionIndex] === option) {
+                    button.classList.add('bg-blue-200', 'border-blue-500');
+                }
+                
+                optionsEl.appendChild(button);
+            });
+
+            // Show/hide navigation and submit buttons
+            prevBtn.classList.toggle('hidden', currentQuestionIndex === 0);
+            nextBtn.classList.toggle('hidden', currentQuestionIndex === quizData.length - 1);
+            submitBtn.classList.toggle('hidden', currentQuestionIndex !== quizData.length - 1);
+
+            // Re-apply selected state on option buttons
+            const selectedOption = userAnswers[currentQuestionIndex];
+            if (selectedOption !== null) {
+                const buttons = optionsEl.querySelectorAll('.option-button');
+                buttons.forEach(btn => {
+                    if (btn.textContent === selectedOption) {
+                        btn.classList.add('bg-blue-200', 'border-blue-500');
+                    }
+                });
+            }
+        }
+
+        // Function to handle option selection
+        function selectOption(selectedOption) {
+            userAnswers[currentQuestionIndex] = selectedOption;
+            
+            // Visually update the selected button
+            const buttons = optionsEl.querySelectorAll('.option-button');
+            buttons.forEach(button => {
+                button.classList.remove('bg-blue-200', 'border-blue-500');
+            });
+            const selectedButton = Array.from(buttons).find(btn => btn.textContent === selectedOption);
+            if (selectedButton) {
+                selectedButton.classList.add('bg-blue-200', 'border-blue-500');
+            }
+        }
+
+        // Function to handle next button click
+        function nextQuestion() {
+            if (currentQuestionIndex < quizData.length - 1) {
+                currentQuestionIndex++;
+                showQuestion();
+                updateProgressBar();
+            }
+        }
+
+        // Function to handle previous button click
+        function prevQuestion() {
+            if (currentQuestionIndex > 0) {
+                currentQuestionIndex--;
+                showQuestion();
+                updateProgressBar();
+            }
+        }
+
+        // Function to update the progress bar
+        function updateProgressBar() {
+            const completedCount = userAnswers.filter(answer => answer !== null).length;
+            const progress = (completedCount / quizData.length) * 100;
+            progressBar.style.width = `${progress}%`;
+        }
+
+        // Function to start the quiz timer
+        function startTimer() {
+            timeLeft = 60;
+            timerEl.textContent = timeLeft;
+            timerBar.style.width = '100%';
+            timer = setInterval(() => {
+                timeLeft--;
+                timerEl.textContent = timeLeft;
+                timerBar.style.width = `${(timeLeft / 60) * 100}%`;
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    submitQuiz();
+                }
+            }, 1000);
+        }
+        
+        // Function to stop the timer
+        function stopTimer() {
+            clearInterval(timer);
+        }
+
+        // Function to handle quiz submission
+        function submitQuiz() {
+            stopTimer();
+            quizScreen.classList.add('hidden');
+            scoreScreen.classList.remove('hidden');
+            calculateScore();
+        }
+
+        // Function to calculate and display the score
+        function calculateScore() {
+            let score = 0;
+            reviewContainer.innerHTML = '';
+            
+            quizData.forEach((question, index) => {
+                const userAnswer = userAnswers[index];
+                const isCorrect = userAnswer === question.answer;
+                
+                if (isCorrect) {
+                    score++;
+                }
+
+                // Create review element
+                const reviewEl = document.createElement('div');
+                reviewEl.classList.add('rounded-lg', 'p-4', 'mb-4', 'border-2', isCorrect ? 'border-green-400' : 'border-red-400', isCorrect ? 'bg-green-50' : 'bg-red-50');
+                
+                let html = `
+                    <p class="font-bold text-lg mb-2 text-gray-800">${index + 1}. ${question.question}</p>
+                    <p class="text-gray-700">Your Answer: <span class="font-semibold ${isCorrect ? 'text-green-600' : 'text-red-600'}">${userAnswer || 'Not answered'}</span></p>
+                `;
+
+                // If incorrect, show the correct answer
+                if (!isCorrect) {
+                    html += `<p class="text-gray-700">Correct Answer: <span class="font-semibold text-green-600">${question.answer}</span></p>`;
+                }
+                
+                reviewEl.innerHTML = html;
+                reviewContainer.appendChild(reviewEl);
+            });
+
+            scoreDisplayEl.textContent = score;
+            totalScoreDisplayEl.textContent = quizData.length;
+        }
+
+        // Event Listeners
+        startBtn.addEventListener('click', startQuiz);
+        nextBtn.addEventListener('click', nextQuestion);
+        prevBtn.addEventListener('click', prevQuestion);
+        submitBtn.addEventListener('click', submitQuiz);
+        restartBtn.addEventListener('click', startQuiz);
+    </script>
+
+</body>
+</html>
